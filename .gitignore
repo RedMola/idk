@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# Android build output and generated web assets
+android/build/
+android/app/src/main/assets/public/

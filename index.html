@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fff8ef" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="IDK" />
+    <meta
+      name="description"
+      content="IDK - 옷장 너머 차원문을 지키는 픽셀 액션. IDK와 함께 차원 침략자를 물리쳐라."
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>IDK · INTERDIMENSIONAL DOOR KEEPERS</title>
+  </head>
+  <body>
+    <div id="app" data-state="menu">
+      <canvas id="game" aria-label="잿불검 게임 화면"></canvas>
+      <div class="fx fx-vignette"></div>
+      <div class="fx fx-scan"></div>
+      <div id="dangerVignette" class="fx"></div>
+      <div id="hurtFlash" class="fx"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="hp-row">
+            <div class="hp-track"><div id="hpFill" class="hp-fill"></div></div>
+            <span id="hpText" class="hp-text">100</span>
+          </div>
+          <div class="sub-row">
+            <span id="waveText" class="wave-mini">WAVE 1 / 7</span>
+            <span id="runShardsChip" class="ember-mini" aria-label="이번 판에 모은 게이트 조각" title="이번 판에 모은 게이트 조각">
+              <span class="ember-diamond" aria-hidden="true">◆</span>
+              <span id="runShards">0</span>
+            </span>
+            <div class="dash-mini">
+              <span class="dash-tag">회피</span>
+              <div class="dash-track"><div id="dashFill" class="dash-fill"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="score-box">
+            <span class="score-label">SCORE</span>
+            <span id="scoreText" class="score-num">0</span>
+          </div>
+          <div class="hud-btns">
+            <button id="pauseBtn" class="icon-btn" type="button" aria-label="일시정지" title="일시정지">
+              <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="3" y="2" width="3" height="12" fill="currentColor" />
+                <rect x="10" y="2" width="3" height="12" fill="currentColor" />
+              </svg>
+            </button>
+            <button id="soundBtn" class="icon-btn" type="button" aria-label="소리 켜기 또는 끄기" aria-pressed="true">
+              <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="6" width="3" height="4" fill="currentColor" />
+                <rect x="5" y="4" width="2" height="8" fill="currentColor" />
+                <rect x="7" y="2" width="2" height="12" fill="currentColor" />
+                <rect class="wave" x="11" y="5" width="1" height="6" fill="currentColor" />
+                <rect class="wave" x="13" y="3" width="1" height="10" fill="currentColor" />
+                <rect class="slash" x="2" y="7" width="12" height="2" fill="#ff6a5a" transform="rotate(45 8 8)" />
+              </svg>
+            </button>
+            <button id="vibeBtn" class="icon-btn" type="button" aria-label="진동 켜기 또는 끄기" aria-pressed="true">
+              <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="5" y="2" width="6" height="12" fill="none" stroke="currentColor" stroke-width="2" />
+                <rect x="7" y="12" width="2" height="1" fill="currentColor" />
+                <rect class="wave" x="2" y="5" width="1" height="6" fill="currentColor" />
+                <rect class="wave" x="13" y="5" width="1" height="6" fill="currentColor" />
+                <rect class="slash" x="2" y="7" width="12" height="2" fill="#ff6a5a" transform="rotate(45 8 8)" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bossBar" class="hidden">
+        <div class="boss-name"><span id="bossName">차원 마왕 · GATE LORD</span></div>
+        <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
+      </div>
+
+      <div id="comboBox" aria-hidden="true">
+        <div class="combo-main">
+          <span id="comboNum">0</span>
+          <span id="comboLabel">연격</span>
+        </div>
+        <span id="comboMult">x1.00</span>
+      </div>
+
+      <div id="banner" role="status" aria-live="polite">
+        <span id="bannerTitle" class="banner-title"></span>
+        <span class="banner-line"></span>
+        <span id="bannerSub" class="banner-sub"></span>
+      </div>
+
+      <div id="toast" role="status" aria-live="polite"></div>
+
+      <!-- ================= TOUCH CONTROLS ================= -->
+      <div id="controls" class="hidden" aria-hidden="true">
+        <div id="joyZone" class="joy-zone">
+          <div id="joyBase" class="joy-base">
+            <div class="joy-ring"></div>
+            <div id="joyKnob" class="joy-knob"></div>
+          </div>
+        </div>
+        <div class="act-cluster">
+          <button id="skillBtn" class="act-btn skill-btn ready" type="button" aria-label="스킬">
+            <span class="cd-mask"></span>
+            <span class="skill-glyph" aria-hidden="true">★</span>
+            <span id="skillName" class="act-label">불의 파도</span>
+          </button>
+          <button id="dashBtn" class="act-btn dash-btn" type="button" aria-label="회피">
+            <span class="cd-mask"></span>
+            <svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="3" y="5" width="11" height="2" fill="#8ff2e2" />
+              <rect x="6" y="9" width="14" height="2" fill="#c9fff6" />
+              <rect x="2" y="13" width="10" height="2" fill="#5be0d0" />
+              <rect x="5" y="17" width="13" height="2" fill="#8ff2e2" />
+              <rect x="17" y="9" width="4" height="2" fill="#5be0d0" />
+              <rect x="19" y="5" width="2" height="2" fill="#5be0d0" />
+            </svg>
+            <span class="act-label">회피</span>
+          </button>
+          <button id="attackBtn" class="act-btn attack-btn" type="button" aria-label="공격">
+            <svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="3" y="18" width="4" height="4" fill="#5a2c18" />
+              <rect x="2" y="19" width="2" height="2" fill="#ffcf5c" />
+              <rect x="6" y="14" width="5" height="3" fill="#ffcf5c" />
+              <rect x="7" y="13" width="2" height="5" fill="#ffcf5c" />
+              <rect x="8" y="11" width="4" height="4" fill="#fff3cf" />
+              <rect x="11" y="8" width="4" height="4" fill="#fff3cf" />
+              <rect x="14" y="5" width="4" height="4" fill="#fff3cf" />
+              <rect x="17" y="3" width="3" height="3" fill="#ffffff" />
+              <rect x="10" y="9" width="2" height="2" fill="#ffb347" />
+              <rect x="4" y="5" width="2" height="2" fill="#ffe3a8" />
+              <rect x="2" y="9" width="1" height="2" fill="#ffb347" />
+            </svg>
+            <span class="act-label">공격</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= MENU ================= -->
+      <section id="screen-menu" class="overlay screen">
+        <div class="menu-wrap">
+          <div class="menu-top">
+            <span class="kicker">PIXEL ISEKAI ACTION</span>
+            <h1 class="logo" aria-label="IDK"><span>I</span><span class="hot">D</span><span>K</span></h1>
+            <div class="logo-en">— INTERDIMENSIONAL DOOR KEEPERS —</div>
+            <p class="tagline">옷장 너머, 차원문을 지켜라!</p>
+          </div>
+          <div class="char-pick">
+            <div id="charRow" class="char-row" role="radiogroup" aria-label="캐릭터 선택"></div>
+            <p id="charDesc" class="char-desc" aria-live="polite"></p>
+          </div>
+          <button id="startBtn" class="btn btn-primary btn-start" type="button">
+            <span class="btn-spark">◆</span> 모험 시작 <span class="btn-arrow">▶</span>
+          </button>
+          <button id="infiniteBtn" class="btn btn-ghost btn-start" type="button">
+            <span class="btn-spark">∞</span> 무한 모드 <span class="btn-arrow">▶</span>
+          </button>
+          <div class="diff-row">
+            <button id="diffEasy" class="btn btn-ghost" type="button">쉬움</button>
+            <button id="diffNormal" class="btn btn-primary" type="button">보통</button>
+            <button id="diffHard" class="btn btn-ghost" type="button">어려움</button>
+          </div>
+          <div class="meta-row">
+            <div class="best-row">
+              <span class="best-label">최고 기록</span>
+              <span id="bestScore" class="best-num">0</span>
+            </div>
+            <button id="forgeBtn" class="btn-forge" type="button" aria-label="불씨 단련 열기">
+              <span class="forge-btn-label">불씨 단련</span>
+              <span class="shard-chip">◆ <span id="shardCount">0</span></span>
+            </button>
+            <button id="gachaBtn" class="btn-forge" type="button" aria-label="영웅 소환 열기">
+              <span class="forge-btn-label">영웅 소환</span>
+              <span class="shard-chip">★</span>
+            </button>
+            <button id="gearBtn" class="btn-forge" type="button" aria-label="장비 열기">
+              <span class="forge-btn-label">장비</span>
+              <span class="shard-chip">◆</span>
+            </button>
+                      <button id="moreBtn" class="btn-forge" type="button" aria-label="더보기">
+              <span class="forge-btn-label">더보기</span>
+              <span class="shard-chip">⋯</span>
+            </button>
+          </div>
+          <div class="guide">
+            <div class="guide-item">
+              <span class="guide-k">이동</span>
+              <span class="guide-v"><kbd>스틱</kbd><kbd class="key">WASD</kbd></span>
+            </div>
+            <div class="guide-item">
+              <span class="guide-k">공격</span>
+              <span class="guide-v"><kbd>공격 버튼</kbd><kbd class="key">J · Space</kbd></span>
+            </div>
+            <div class="guide-item">
+              <span class="guide-k">회피</span>
+              <span class="guide-v"><kbd>회피 버튼</kbd><kbd class="key">K · Shift</kbd></span>
+            </div>
+          </div>
+          <p class="menu-tip">옷장 속 문을 열고 이세계를 지켜라 · 캐릭터마다 <b>스킬</b>이 다르다 · <b>3연격</b> 마무리 회전 베기 · <b>E</b> 스킬.</p>
+          <p class="menu-tip dim">몬스터를 쓰러뜨려 게이트 조각을 모아라 · IDK 단련 · 영웅 소환 · 장비</p>
+        </div>
+      </section>
+
+      <!-- ================= UPGRADE ================= -->
+      <section id="screen-upgrade" class="overlay screen hidden">
+        <div class="upgrade-wrap">
+          <span class="kicker">WAVE CLEAR</span>
+          <h2 id="upgradeTitle" class="up-title">강화 카드를 고르세요</h2>
+          <p class="up-sub">카드 하나를 고르면 다음 웨이브가 시작된다 · 체력 +6</p>
+          <div id="cardRow" class="cards"></div>
+        </div>
+      </section>
+
+      <!-- ================= EMBER FORGE ================= -->
+      <section id="screen-forge" class="overlay screen hidden">
+        <div class="forge-wrap">
+          <span class="kicker">EMBER FORGE</span>
+          <h2 class="modal-title">불씨 단련</h2>
+          <p class="forge-sub">모험에서 얻은 <b>잿불 조각</b>으로 모든 캐릭터의 능력치를 영구히 강화한다.</p>
+          <div class="forge-shards">보유 잿불 조각 <b id="forgeShards">0</b></div>
+          <div id="forgeList" class="forge-list"></div>
+          <div class="modal-actions">
+            <button id="forgeCloseBtn" class="btn btn-primary" type="button">돌아가기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= GACHA ================= -->
+      <section id="screen-gacha" class="overlay screen hidden">
+        <div class="forge-wrap gacha-wrap">
+          <span class="kicker">HERO SUMMON</span>
+          <h2 class="modal-title">영웅 소환</h2>
+          <p class="forge-sub">잿불 조각으로 새로운 영웅을 소환한다. 중복 영웅은 조각으로 환급된다.</p>
+          <div class="forge-shards">보유 잿불 조각 <b id="gachaShards">0</b></div>
+          <p class="gacha-rate">전설 10% · 희귀 30% · 일반 60%</p>
+          <div class="gacha-actions">
+            <button id="gachaBtn1" class="btn btn-primary" type="button">1회 소환 <span class="gacha-cost">◆ 60</span></button>
+            <button id="gachaBtn10" class="btn btn-primary" type="button">10회 소환 <span class="gacha-cost">◆ 540</span></button>
+          </div>
+          <div id="gachaResults" class="gacha-results">
+            <p class="gacha-hint">소환 버튼을 누르면 영웅이 나타난다.<br>중복 영웅은 잿불 조각으로 환급된다.</p>
+          </div>
+          <div class="modal-actions">
+            <button id="gachaCloseBtn" class="btn btn-ghost" type="button">돌아가기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= EQUIPMENT ================= -->
+      <section id="screen-gear" class="overlay screen hidden">
+        <div class="forge-wrap gear-wrap">
+          <span class="kicker">EQUIPMENT</span>
+          <h2 class="modal-title">장비</h2>
+          <p class="forge-sub">무기 · 방어구 · 액세서리를 착용해 능력치를 올린다. 모험을 마치면 장비를 얻는다.</p>
+          <div id="gearSlots" class="gear-slots"></div>
+          <div class="gear-inv-title">보유 장비</div>
+          <div id="gearList" class="gear-list"></div>
+          <div class="modal-actions">
+            <button id="gearCloseBtn" class="btn btn-primary" type="button">돌아가기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAUSE ================= -->
+      <section id="screen-pause" class="overlay screen hidden">
+        <div class="modal">
+          <span class="kicker">PAUSED</span>
+          <h2 class="modal-title">잠시 멈춤</h2>
+          <p class="modal-sub">숨을 고르고, 다시 몽둥이를 들어라.</p>
+          <div class="modal-actions">
+            <button id="resumeBtn" class="btn btn-primary" type="button">계속하기</button>
+            <button id="pauseMenuBtn" class="btn btn-ghost" type="button">메인으로</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= RESULT ================= -->
+      <section id="screen-result" class="overlay screen hidden" data-result="lose">
+        <div class="result-wrap">
+          <span id="resultKicker" class="kicker">RUN OVER</span>
+          <h2 id="resultTitle" class="result-title">차원문이 닫혔다</h2>
+          <p id="resultSub" class="result-sub"></p>
+          <div id="newBest" class="new-best hidden">★ NEW RECORD ★</div>
+          <div class="result-stats">
+            <div class="stat stat-wide">
+              <span class="stat-label">점수</span>
+              <span id="statScore" class="stat-value">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">도달 웨이브</span>
+              <span id="statWave" class="stat-value">1 / 9</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">최대 연격</span>
+              <span id="statCombo" class="stat-value">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">처치</span>
+              <span id="statKills" class="stat-value">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">시간</span>
+              <span id="statTime" class="stat-value">0:00</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">최고 기록</span>
+              <span id="statBest" class="stat-value">0</span>
+            </div>
+          </div>
+          <p id="resultEmbers" class="result-embers">
+            <span id="resultEmbersTotal" class="embers-total">게이트 조각 +0 · 보유 0</span>
+            <span id="resultEmbersDetail" class="embers-detail">전투 수집 0 + 완주 보상 0</span>
+          </p>
+          <p id="resultLoot" class="result-loot hidden"></p>
+          <div class="modal-actions">
+            <button id="retryBtn" class="btn btn-primary" type="button">다시 도전</button>
+            <button id="resultMenuBtn" class="btn btn-ghost" type="button">메인으로</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+      <!-- ================= MORE ================= -->
+      <section id="screen-more" class="overlay screen hidden">
+        <div class="forge-wrap more-wrap">
+          <span class="kicker">MORE</span>
+          <h2 class="modal-title">더보기</h2>
+          <div id="achList" class="ach-list"></div>
+          <div class="more-actions">
+            <button id="exportSaveBtn" class="btn btn-primary" type="button">저장 내보내기</button>
+            <button id="importSaveBtn" class="btn btn-ghost" type="button">저장 가져오기</button>
+            <input id="importFile" type="file" accept="application/json" class="hidden" />
+          </div>
+          <div id="leaderboard" class="leaderboard"></div>
+          <div class="modal-actions">
+            <button id="moreCloseBtn" class="btn btn-primary" type="button">돌아가기</button>
+          </div>
+        </div>
+      </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
